@@ -56,15 +56,13 @@ def organize(file, delimeter):
    
    # Create destination variable
    
-   location = 'TV Shows\\' + showName+ '\\Season ' + season
+   location = 'Shows\\TV Shows\\' + showName+ '\\Season ' + season
+   
+   if not os.path.exists(location):
+      os.makedirs(location)
     
    print location  
-
-    
-   
-      
-
-         
-         
+   shutil.move( '.\\Shows\\' + file, location) 
+        
             
 main()         
