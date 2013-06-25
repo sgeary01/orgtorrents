@@ -13,6 +13,7 @@
 
 import os
 import re
+import shutil
 
 
 
@@ -25,23 +26,43 @@ def main():
    
    for file in dirList:
       if file.endswith(".mp4"):
-            print file
+            print "\n" + file
             
             m_obj = re.search(r"(S..E..)", file)
             if m_obj:
                delimeter = m_obj.group(1) 
                organize(file, delimeter)        
-      else:
-         print "bogus - %s" %file   
+
 
       
 def organize(file, delimeter):
    
-   print "We matched "  + file
+   print "   Entering orgainize: file: %s  delimeter: %s" %(file, delimeter)
    
    showName, showExtension = file.split(delimeter)
-   print "show name: %s" %showName   
-   print "show ext: %s" %showExtension
+   #print "show name: %s" %showName   
+   #print "show ext: %s" %showExtension
+   
+   # Remove the . from the show name for directory creation
+   showName = showName.replace('.', ' ')
+   showName = showName.strip()
+   print "       show name: ***%s***" %showName
+   
+   # Slice the delimeter to pull out the season number and 
+   # then remove the leading 0 if present
+   season = delimeter[1:3]
+   season = season.lstrip("0")
+   print "       season: ***%s***" %season
+   
+   # Create destination variable
+   
+   location = 'TV Shows\\' + showName+ '\\Season ' + season
+    
+   print location  
+
+    
+   
+      
 
          
          
