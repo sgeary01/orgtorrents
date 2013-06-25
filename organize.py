@@ -14,24 +14,36 @@
 import os
 import re
 
-torrentPath = ".\\Shows"
-dirList=os.listdir(torrentPath)
 
-numShows = len(dirList)
-print "Found %i possible shows" %numShows
 
-for file in dirList:
-   if file.endswith(".mp4"):
-         print file
+def main():
+   torrentPath = ".\\Shows"
+   dirList=os.listdir(torrentPath)
+   
+   numShows = len(dirList)
+   print "Found %i possible shows" %numShows
+   
+   for file in dirList:
+      if file.endswith(".mp4"):
+            print file
+            
+            m_obj = re.search(r"(S..E..)", file)
+            if m_obj:
+               delimeter = m_obj.group(1) 
+               organize(file, delimeter)        
+      else:
+         print "bogus - %s" %file   
+
+      
+def organize(file, delimeter):
+   
+   print "We matched "  + file
+   
+   showName, showExtension = file.split(delimeter)
+   print "show name: %s" %showName   
+   print "show ext: %s" %showExtension
+
          
-         m_obj = re.search(r"(S..E..)", file)
-         if m_obj:
-            details = m_obj.group(1)
-            print "We matched "  + details
          
-            showName, showExtension = file.split(details)
-            print "show name: %s" %showName   
-            print "show ext: %s" %showExtension
-         
-   else:
-      print "bogus - %s" %file   
+            
+main()         
