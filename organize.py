@@ -15,10 +15,11 @@ import os
 import re
 import shutil
 
-
+torrentPath = ".\\Shows\\"
+baseTVShowLocation = ".\\Shows\\TV Shows\\"
 
 def main():
-   torrentPath = ".\\Shows"
+   
    dirList=os.listdir(torrentPath)
    
    numShows = len(dirList)
@@ -56,13 +57,13 @@ def organize(file, delimeter):
    
    # Create destination variable
    
-   location = 'Shows\\TV Shows\\' + showName+ '\\Season ' + season
+   location = baseTVShowLocation + showName + '\\Season ' + season
    
    if not os.path.exists(location):
       os.makedirs(location)
     
    print location  
-   shutil.move( '.\\Shows\\' + file, location) 
+   shutil.move( torrentPath + file, location) 
         
             
 main()         
