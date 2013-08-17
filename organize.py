@@ -14,20 +14,27 @@
 import os
 import re
 import shutil
+import logging
+import datetime
+
+logging.basicConfig(filename="organize.log", level=logging.INFO)
+
+logging.info(str(datetime.datetime.now()))
 
 torrentPath = ".\\Shows\\"
 baseTVShowLocation = ".\\Shows\\TV Shows\\"
+
 
 def main():
    
    dirList=os.listdir(torrentPath)
    
    numShows = len(dirList)
-   print "Found %i possible shows" %numShows
+   logging.debug("Found %i possible shows" %numShows)
    
    for file in dirList:
       if file.endswith(".mp4"):
-            print "\n" + file
+            logging.debug("Processing: %s" % file)
             
             m_obj = re.search(r"(S..E..)", file)
             if m_obj:
@@ -37,32 +44,29 @@ def main():
 
       
 def organize(file, delimeter):
-   
-   print "   Entering orgainize: file: %s  delimeter: %s" %(file, delimeter)
+   logging.debug("Entering orgainize: file: %s  delimeter: %s" %(file, delimeter))
    
    showName, showExtension = file.split(delimeter)
-   #print "show name: %s" %showName   
-   #print "show ext: %s" %showExtension
    
    # Remove the . from the show name for directory creation
    showName = showName.replace('.', ' ')
    showName = showName.strip()
-   print "       show name: ***%s***" %showName
-   
+   logging.debug("     show name: ***%s***" %showName)
+     
    # Slice the delimeter to pull out the season number and 
    # then remove the leading 0 if present
    season = delimeter[1:3]
    season = season.lstrip("0")
-   print "       season: ***%s***" %season
-   
+   logging.debug("     season: ***%s***" %season)
+      
    # Create destination variable
-   
    location = baseTVShowLocation + showName + '\\Season ' + season
    
    if not os.path.exists(location):
       os.makedirs(location)
-    
-   print location  
+   
+   logging.debug("     File destination: ***%s***" %location)  
+   logging.info("  Moving %s to %s" %(file, location)) 
    shutil.move( torrentPath + file, location) 
         
             
