@@ -21,8 +21,12 @@ logging.basicConfig(filename="organize.log", level=logging.INFO)
 
 logging.info(str(datetime.datetime.now()))
 
-torrentPath = ".\\Shows\\"
-baseTVShowLocation = ".\\Shows\\TV Shows\\"
+#  TO DO - add a OS check for path details
+#torrentPath = ".\\Shows\\"
+#baseTVShowLocation = ".\\Shows\\TV Shows\\"
+
+torrentPath = "/volume1/video/bittorrent/"
+baseTVShowLocation = "/volume1/video/TVShows/"
 
 
 def main():
@@ -60,14 +64,13 @@ def organize(file, delimeter):
    logging.debug("     season: ***%s***" %season)
       
    # Create destination variable
-   location = baseTVShowLocation + showName + '\\Season ' + season
+   location = baseTVShowLocation + showName + '/Season ' + season
    
    if not os.path.exists(location):
       os.makedirs(location)
    
    logging.debug("     File destination: ***%s***" %location)  
    logging.info("  Moving %s to %s" %(file, location)) 
-   shutil.move( torrentPath + file, location) 
-        
+   #shutil.move( torrentPath + file, location) 
             
 main()         
