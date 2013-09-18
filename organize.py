@@ -16,8 +16,10 @@ import re
 import shutil
 import logging
 import datetime
+import subprocess
+import time
 
-logging.basicConfig(filename="organize.log", level=logging.INFO)
+logging.basicConfig(filename="organize.log", level=logging.DEBUG)
 
 logging.info(str(datetime.datetime.now()))
 
@@ -25,8 +27,8 @@ logging.info(str(datetime.datetime.now()))
 #torrentPath = ".\\Shows\\"
 #baseTVShowLocation = ".\\Shows\\TV Shows\\"
 
-torrentPath = "/volume1/video/bittorrent/"
-baseTVShowLocation = "/volume1/video/TVShows/"
+torrentPath = "/volume1/video/Bittorrent/"
+baseTVShowLocation = "/volume1/video/TV Shows/"
 
 
 def main():
@@ -56,6 +58,16 @@ def organize(file, delimeter):
    showName = showName.replace('.', ' ')
    showName = showName.strip()
    logging.debug("     show name: ***%s***" %showName)
+   
+   showFolder = baseTVShowLocation + showName
+   
+   if not os.path.exists(showFolder):
+      logging.debug("     Folder does not exist: ***%s***" %showFolder)
+      logging.debug("     Create and add to database")
+      os.makedirs(showFolder)
+      command = "/usr/syno/bin/synoindex -A '" + showFolder + "'"
+      synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+      # Wait for synoCommand command to complete before moving forward
      
    # Slice the delimeter to pull out the season number and 
    # then remove the leading 0 if present
@@ -64,13 +76,32 @@ def organize(file, delimeter):
    logging.debug("     season: ***%s***" %season)
       
    # Create destination variable
-   location = baseTVShowLocation + showName + '/Season ' + season
-   
+   location = showFolder + '/Season ' + season + '/'
    if not os.path.exists(location):
+      logging.debug("     Folder does not exist: ***%s***" %location)
+      logging.debug("     Create and add to database")
       os.makedirs(location)
+      command = "/usr/syno/bin/synoindex -A '" + location + "'"
+      synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+      # Wait for synoCommand command to complete before moving forward
+      output = synoCommand.communicate()[0]
    
    logging.debug("     File destination: ***%s***" %location)  
    logging.info("  Moving %s to %s" %(file, location)) 
-   #shutil.move( torrentPath + file, location) 
+   shutil.move( torrentPath + file, location) 
+   
+   # Add the show into the synology database
+   command = "/usr/syno/bin/synoindex -a '" + location + file + "' -t video"
+   synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+   # Wait for synoCommand command to complete before moving forward
+   output = synoCommand.communicate()[0]
+   
+   # Remove the database entry to the file within the bittorrent directory
+   command = "/usr/syno/bin/synoindex -d '" + torrentPath + file + "' -t video"
+   synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+   # Wait for synoCommand command to complete before moving forward
+   output = synoCommand.communicate()[0]
+   
+   
             
 main()         
