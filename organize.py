@@ -19,16 +19,16 @@ import datetime
 import subprocess
 import time
 
-logging.basicConfig(filename="organize.log", level=logging.DEBUG)
-
-logging.info(str(datetime.datetime.now()))
-
 #  TO DO - add a OS check for path details
 #torrentPath = ".\\Shows\\"
 #baseTVShowLocation = ".\\Shows\\TV Shows\\"
 
 torrentPath = "/volume1/video/Bittorrent/"
 baseTVShowLocation = "/volume1/video/TV Shows/"
+
+logging.basicConfig(filename=torrentPath + "/organize.log", level=logging.INFO)
+
+logging.info(str(datetime.datetime.now()))
 
 
 def main():
