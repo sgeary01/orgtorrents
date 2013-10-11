@@ -26,9 +26,11 @@ import time
 torrentPath = "/volume1/video/Bittorrent/"
 baseTVShowLocation = "/volume1/video/TV Shows/"
 
-logging.basicConfig(filename=torrentPath + "/organize.log", level=logging.INFO)
+logging.basicConfig(filename=torrentPath + "/OrgTorrents.log", level=logging.INFO)
 
-logging.info(str(datetime.datetime.now()))
+logging.info("")
+logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(datetime.datetime.now()))
+logging.info("")
 
 
 def main():
@@ -87,7 +89,8 @@ def organize(file, delimeter):
       output = synoCommand.communicate()[0]
    
    logging.debug("     File destination: ***%s***" %location)  
-   logging.info("  Moving %s to %s" %(file, location)) 
+   logging.info("          Moving %s" %(file)) 
+   logging.info("              to %s" %(location)) 
    shutil.move( torrentPath + file, location) 
    
    # Add the show into the synology database
