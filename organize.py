@@ -19,14 +19,19 @@ import datetime
 import subprocess
 import time
 
-#  TO DO - add a OS check for path details
-#torrentPath = ".\\Shows\\"
-#baseTVShowLocation = ".\\Shows\\TV Shows\\"
+#  Check what host we're running on to allow
+# for running on NAS or Windows host
+if (os.name == "posix"):
+   torrentPath = "/volume1/video/Bittorrent/"
+   baseTVShowLocation = "/volume1/video/TV Shows/"
+elif (os.name == "nt"):    
+   torrentPath = "./Shows/Bittorrent/"
+   baseTVShowLocation = "./Shows/TV Shows/"
+else:
+   print "unknown OS"
 
-torrentPath = "/volume1/video/Bittorrent/"
-baseTVShowLocation = "/volume1/video/TV Shows/"
 
-logging.basicConfig(filename=torrentPath + "/OrgTorrents.log", level=logging.INFO)
+logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.INFO)
 
 logging.info("")
 logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(datetime.datetime.now()))
@@ -67,9 +72,11 @@ def organize(file, delimeter):
       logging.debug("     Folder does not exist: ***%s***" %showFolder)
       logging.debug("     Create and add to database")
       os.makedirs(showFolder)
-      command = "/usr/syno/bin/synoindex -A '" + showFolder + "'"
-      synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-      # Wait for synoCommand command to complete before moving forward
+      
+      if (os.name == "posix"):
+         command = "/usr/syno/bin/synoindex -A '" + showFolder + "'"
+         synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+         # Wait for synoCommand command to complete before moving forward
      
    # Slice the delimeter to pull out the season number and 
    # then remove the leading 0 if present
@@ -83,10 +90,12 @@ def organize(file, delimeter):
       logging.debug("     Folder does not exist: ***%s***" %location)
       logging.debug("     Create and add to database")
       os.makedirs(location)
-      command = "/usr/syno/bin/synoindex -A '" + location + "'"
-      synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-      # Wait for synoCommand command to complete before moving forward
-      output = synoCommand.communicate()[0]
+      
+      if (os.name == "posix"):
+         command = "/usr/syno/bin/synoindex -A '" + location + "'"
+         synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+         # Wait for synoCommand command to complete before moving forward
+         output = synoCommand.communicate()[0]
    
    logging.debug("     File destination: ***%s***" %location)  
    logging.info("          Moving %s" %(file)) 
