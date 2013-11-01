@@ -92,7 +92,7 @@ def flatten_torrents():
 
 def standardize_name(origFileName):
 	logging.debug("Entering standardize_name: file - %s" % origFileName)
-	articles = ['a', 'an', 'of', 'the', 'is']
+	articles = ['a', 'an', 'of', 'the', 'is', 'in']
 	
 	# If there is an _ replace it with a . to standardize           
 	file = origFileName.replace('_', '.')
