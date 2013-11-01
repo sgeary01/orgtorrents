@@ -31,7 +31,7 @@ else:
    print "unknown OS"
 
 
-logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.INFO)
+logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.DEBUG)
 
 logging.info("")
 logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(datetime.datetime.now()))
@@ -41,6 +41,8 @@ logging.info("")
 def main():
    
    dirList=os.listdir(torrentPath)
+   
+   flatten_torrents()
    
    numShows = len(dirList)
    logging.debug("Found %i possible shows" %numShows)
@@ -54,7 +56,37 @@ def main():
                delimeter = m_obj.group(1) 
                organize(file, delimeter)        
 
+def flatten_torrents():
+	logging.debug("Entering flatten_torrents")
 
+	# Search the torrent dir for all mp4 files in
+	# the subdirectories
+	for root, dirs, files in os.walk(torrentPath):
+		for dir in dirs:
+			subdir = torrentPath + "/" + dir
+			logging.debug("Working on subdir: %s" %subdir)
+			dirList=os.listdir(subdir)
+			for file in dirList:
+				# Just look at the files and see if it is an mp4
+				if file.endswith(".mp4"):
+					logging.debug("Working on show: %s" %file)
+		        	if file.endswith(".mp4"):
+						fullFileName = subdir + "/" + file
+						logging.debug("fullFileName: %s" %fullFileName)
+			            
+		            	# Add the torrent path to the new file name for the move
+		            	changedFileName = torrentPath + "/" + file
+		            	logging.debug("changedFileName: %s" %changedFileName)   
+			            
+		           		# Move the file from the orignal location to the new location
+		            	shutil.move(fullFileName, changedFileName )
+			            
+		            	# Delete the subfolder where the mp4 file was originally
+		            	# located
+		            	logging.debug("Attempt to remove: %s" %subdir)
+	            	shutil.rmtree(subdir)
+	logging.debug("Exiting flatten_torrents")
+            
       
 def organize(file, delimeter):
    logging.debug("Entering orgainize: file: %s  delimeter: %s" %(file, delimeter))
