@@ -31,7 +31,7 @@ else:
    print "unknown OS"
 
 
-logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.DEBUG)
+logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.INFO)
 
 logging.info("")
 logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(datetime.datetime.now()))
@@ -39,22 +39,25 @@ logging.info("")
 
 
 def main():
+
+	flatten_torrents()   
+
+	dirList=os.listdir(torrentPath)
+
+	numShows = len(dirList)
+	logging.debug("Found %i possible shows" %numShows)
    
-   dirList=os.listdir(torrentPath)
-   
-   flatten_torrents()
-   
-   numShows = len(dirList)
-   logging.debug("Found %i possible shows" %numShows)
-   
-   for file in dirList:
-      if file.endswith(".mp4"):
-            logging.debug("Processing: %s" % file)
+	for file in dirList:
+		logging.debug("Found: %s" % file)
+		if file.endswith(".mp4"):
+			logging.debug("Processing: %s" % file)
             
-            m_obj = re.search(r"(S..E..)", file)
-            if m_obj:
-               delimeter = m_obj.group(1) 
-               organize(file, delimeter)        
+			file = standardize_name(file)
+            
+			m_obj = re.search(r"(S..E..)", file)
+			if m_obj:
+				delimeter = m_obj.group(1) 
+				organize(file, delimeter)        
 
 def flatten_torrents():
 	logging.debug("Entering flatten_torrents")
@@ -86,7 +89,64 @@ def flatten_torrents():
 		            	logging.debug("Attempt to remove: %s" %subdir)
 	            	shutil.rmtree(subdir)
 	logging.debug("Exiting flatten_torrents")
-            
+
+def standardize_name(origFileName):
+	logging.debug("Entering standardize_name: file - %s" % origFileName)
+	articles = ['a', 'an', 'of', 'the', 'is']
+	
+	# If there is an _ replace it with a . to standardize           
+	file = origFileName.replace('_', '.')
+	
+	# Split the file name based on the .
+	filename_list = file.split('.')
+	
+	# Capitalize the first letter even if it is an article
+	newFileName = [filename_list[0].title()]
+	
+	for part in filename_list[1:-1]:
+	   # The -1 above does not include the file extension
+	   # Fix any odd SxxExx nomenclature
+		if re.search(r"(S..E..)",part):
+			newFileName.append(part)
+			break
+		elif re.search(r"(s..e..)",part):
+			# Need to capitalize the S and the E
+			newFileName.append(part.title())
+			break
+			#print("     Now Part of File Name is - %s" % part)
+		elif re.search (r"(s..x..)",part):
+			# Something Else
+			break
+			#print("     Now Part of File Name is - %s" % part)
+	   
+		else:
+	      # Capitalize the first letter of each work in show
+	      # title unless it is an article of speech
+			newFileName.append(part in articles and part or part.title())
+	
+	# Add back the mp4 since we should exit the for loop
+	# after the SxxExx part of the name		
+	newFileName.append("mp4")			
+			  
+	# Join everything back to gether with the . since we delimit
+	# by this later      
+	newFileName = ".".join(newFileName)
+	
+	qualifiedOrigFileName = torrentPath + "/" + origFileName 
+	qualifiedNewFileName = torrentPath + "/" + newFileName
+	
+	os.rename(qualifiedOrigFileName, qualifiedNewFileName)
+	
+	if (os.name == "posix"):
+		# Remove the database entry to the file within the bittorrent directory
+		command = "/usr/syno/bin/synoindex -d '" + torrentPath + file + "' -t video"
+		synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+		# Wait for synoCommand command to complete before moving forward
+		output = synoCommand.communicate()[0]	
+
+	logging.debug("Exiting standardize_name: newFileName - %s" % newFileName)
+	return newFileName
+	
       
 def organize(file, delimeter):
    logging.debug("Entering orgainize: file: %s  delimeter: %s" %(file, delimeter))
@@ -133,18 +193,14 @@ def organize(file, delimeter):
    logging.info("          Moving %s" %(file)) 
    logging.info("              to %s" %(location)) 
    shutil.move( torrentPath + file, location) 
+   if (os.name == "posix"):
+	   # Add the show into the synology database
+	   command = "/usr/syno/bin/synoindex -a '" + location + file + "' -t video"
+	   synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+	   # Wait for synoCommand command to complete before moving forward
+	   output = synoCommand.communicate()[0]
    
-   # Add the show into the synology database
-   command = "/usr/syno/bin/synoindex -a '" + location + file + "' -t video"
-   synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-   # Wait for synoCommand command to complete before moving forward
-   output = synoCommand.communicate()[0]
-   
-   # Remove the database entry to the file within the bittorrent directory
-   command = "/usr/syno/bin/synoindex -d '" + torrentPath + file + "' -t video"
-   synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-   # Wait for synoCommand command to complete before moving forward
-   output = synoCommand.communicate()[0]
+
    
    
             
