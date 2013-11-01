@@ -74,15 +74,15 @@ def flatten_torrents():
 				if file.endswith(".mp4"):
 					logging.debug("Working on show: %s" %file)
 		        	if file.endswith(".mp4"):
-						fullFileName = subdir + "/" + file
-						logging.debug("fullFileName: %s" %fullFileName)
+					fullFileName = subdir + "/" + file
+					logging.debug("fullFileName: %s" %fullFileName)
 			            
-		            	# Add the torrent path to the new file name for the move
-		            	changedFileName = torrentPath + "/" + file
-		            	logging.debug("changedFileName: %s" %changedFileName)   
+		            		# Add the torrent path to the new file name for the move
+		            		changedFileName = torrentPath + "/" + file
+		            		logging.debug("changedFileName: %s" %changedFileName)   
 			            
 		           		# Move the file from the orignal location to the new location
-		            	shutil.move(fullFileName, changedFileName )
+		            		shutil.move(fullFileName, changedFileName )
 			            
 		            	# Delete the subfolder where the mp4 file was originally
 		            	# located
