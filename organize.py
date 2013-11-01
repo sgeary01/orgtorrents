@@ -88,6 +88,15 @@ def flatten_torrents():
 		            	# located
 		            	logging.debug("Attempt to remove: %s" %subdir)
 	            	shutil.rmtree(subdir)
+	            	
+			if (os.name == "posix"):
+				# Remove the database entry to the file within the bittorrent directory
+ 				command = "/usr/syno/bin/synoindex -D " + subdir + " -t video"
+				synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+				# Wait for synoCommand command to complete before moving forward
+				output = synoCommand.communicate()[0]
+	            	
+	            	
 	logging.debug("Exiting flatten_torrents")
 
 def standardize_name(origFileName):
