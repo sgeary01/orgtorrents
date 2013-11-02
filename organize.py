@@ -111,6 +111,7 @@ def standardize_name(origFileName):
 	
 	# Capitalize the first letter even if it is an article
 	newFileName = [filename_list[0].title()]
+	last_item = newFileName[0]
 	
 	for part in filename_list[1:-1]:
 	   # The -1 above does not include the file extension
@@ -134,7 +135,13 @@ def standardize_name(origFileName):
 		else:
 	      # Capitalize the first letter of each work in show
 	      # title unless it is an article of speech
-			newFileName.append(part in articles and part or part.title())
+	      		if (last_item == "Scandal") :
+	      			newFileName.append(part.upper())
+	      		else:
+				newFileName.append(part in articles and part or part.title())
+				
+		last_item = part	
+			
 	
 	# Add back the mp4 since we should exit the for loop
 	# after the SxxExx part of the name		
