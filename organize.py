@@ -123,10 +123,13 @@ def standardize_name(origFileName):
 			newFileName.append(part.title())
 			break
 			#print("     Now Part of File Name is - %s" % part)
-		elif re.search (r"(s..x..)",part):
-			# Something Else
+		elif re.search (r"(\d\d\d)",part):
+			# We have to make an assumption here that this is 
+			# series that has not run 10 or more years
+			season = "0" + part[0]
+			episode = part[-2:]
+			newFileName.append("S" + season + "E" + episode)
 			break
-			#print("     Now Part of File Name is - %s" % part)
 	   
 		else:
 	      # Capitalize the first letter of each work in show
