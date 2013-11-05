@@ -124,7 +124,7 @@ def standardize_name(origFileName):
 			newFileName.append(part.title())
 			break
 			#print("     Now Part of File Name is - %s" % part)
-		elif re.search (r"(\d\d\d)",part):
+		elif re.search (r"(^\d{3}$)",part):
 			# We have to make an assumption here that this is 
 			# series that has not run 10 or more years
 			season = "0" + part[0]
