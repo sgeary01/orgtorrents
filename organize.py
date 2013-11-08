@@ -131,6 +131,13 @@ def standardize_name(origFileName):
 			episode = part[-2:]
 			newFileName.append("S" + season + "E" + episode)
 			break
+		elif re.search (r"(\dx\d\d)",part):
+			# i.e downton_abbey.4x07.hdtv_x264-fov.mp4
+			# We have to make an assumption here that this is 
+			# series that has not run 10 or more years
+			season,episode = part.split("x")
+			newFileName.append("S0" + season + "E" + episode)
+			break
 	   
 		else:
 	      # Capitalize the first letter of each work in show
