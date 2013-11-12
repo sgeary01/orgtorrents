@@ -53,8 +53,7 @@ def main():
 			logging.debug("Processing: %s" % file)
             
 			file = standardize_name(file)
-            
-			m_obj = re.search(r"(S..E..)", file)
+			m_obj = re.search(r"(S\d{2}E\d{2})", file)
 			if m_obj:
 				delimeter = m_obj.group(1) 
 				organize(file, delimeter)        
@@ -80,13 +79,20 @@ def flatten_torrents():
 		            		# Add the torrent path to the new file name for the move
 		            		changedFileName = torrentPath + "/" + file
 		            		logging.debug("changedFileName: %s" %changedFileName)   
+		            		
+					if (os.name == "posix"):
+						# Remove the database entry to the file within the bittorrent directory
+ 						command = "/usr/syno/bin/synoindex -d " + fullFileName + " -t video"
+						synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+						# Wait for synoCommand command to complete before moving forward
+						output = synoCommand.communicate()[0]
 			            
 		           		# Move the file from the orignal location to the new location
 		            		shutil.move(fullFileName, changedFileName )
 			            
-		            	# Delete the subfolder where the mp4 file was originally
-		            	# located
-		            	logging.debug("Attempt to remove: %s" %subdir)
+		        # Delete the subfolder where the mp4 file was originally
+		        # located
+		        logging.debug("Attempt to remove: %s" %subdir)
 	            	shutil.rmtree(subdir)
 	            	
 			if (os.name == "posix"):
@@ -116,10 +122,10 @@ def standardize_name(origFileName):
 	for part in filename_list[1:-1]:
 	   # The -1 above does not include the file extension
 	   # Fix any odd SxxExx nomenclature
-		if re.search(r"(S..E..)",part):
+		if re.search(r"(S\d{2}E\d{2})",part):
 			newFileName.append(part)
 			break
-		elif re.search(r"(s..e..)",part):
+		elif re.search(r"(s\d{2}e\d{2})",part):
 			# Need to capitalize the S and the E
 			newFileName.append(part.title())
 			break
