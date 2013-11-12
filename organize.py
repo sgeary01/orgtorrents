@@ -220,11 +220,17 @@ def organize(file, delimeter):
          synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
          # Wait for synoCommand command to complete before moving forward
          output = synoCommand.communicate()[0]
+         
+   if os.path.exists(location + file):
+      logging.info("   ****   File %s already exists" %(file)) 
+      logging.info("              at %s" %(location)) 
+      logging.info("              Manually move this file if desired") 
+   else:
+      logging.debug("     File destination: ***%s***" %location)  
+      logging.info("          Moving %s" %(file)) 
+      logging.info("              to %s" %(location)) 
+      shutil.move( torrentPath + file, location) 
    
-   logging.debug("     File destination: ***%s***" %location)  
-   logging.info("          Moving %s" %(file)) 
-   logging.info("              to %s" %(location)) 
-   shutil.move( torrentPath + file, location) 
    if (os.name == "posix"):
 	   # Add the show into the synology database
 	   command = "/usr/syno/bin/synoindex -a '" + location + file + "' -t video"
