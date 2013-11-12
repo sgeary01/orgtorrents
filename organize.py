@@ -40,23 +40,25 @@ logging.info("")
 
 def main():
 
-	flatten_torrents()   
+   flatten_torrents()   
 
-	dirList=os.listdir(torrentPath)
+   dirList=os.listdir(torrentPath)
 
-	numShows = len(dirList)
-	logging.debug("Found %i possible shows" %numShows)
+   numShows = len(dirList)
+   logging.debug("Found %i possible shows" %numShows)
    
-	for file in dirList:
-		logging.debug("Found: %s" % file)
-		if file.endswith(".mp4"):
-			logging.debug("Processing: %s" % file)
+   for file in dirList:
+      logging.debug("Found: %s" % file)
+      if file.endswith(".mp4"):
+         logging.debug("Processing: %s" % file)
             
-			file = standardize_name(file)
-			m_obj = re.search(r"(S\d{2}E\d{2})", file)
-			if m_obj:
-				delimeter = m_obj.group(1) 
-				organize(file, delimeter)        
+         file = standardize_name(file)
+         m_obj = re.search(r"(S\d{2}E\d{2})", file)
+         if m_obj:
+            delimeter = m_obj.group(1) 
+            organize(file, delimeter)        
+            
+##########################################################
 
 def flatten_torrents():
 	logging.debug("Entering flatten_torrents")
