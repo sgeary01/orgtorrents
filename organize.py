@@ -72,9 +72,8 @@ def flatten_torrents():
 			dirList=os.listdir(subdir)
 			for file in dirList:
 				# Just look at the files and see if it is an mp4
-				if file.endswith(".mp4"):
-					logging.debug("Working on show: %s" %file)
 		        	if file.endswith(".mp4"):
+					logging.debug("Working on show: %s" %file)
 					fullFileName = subdir + "/" + file
 					logging.debug("fullFileName: %s" %fullFileName)
 			            
