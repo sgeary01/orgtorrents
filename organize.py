@@ -38,6 +38,8 @@ logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(
 logging.info("")
 
 
+##########################################################
+
 def main():
 
    flatten_torrents()   
@@ -61,50 +63,52 @@ def main():
 ##########################################################
 
 def flatten_torrents():
-	logging.debug("Entering flatten_torrents")
+   logging.debug("Entering flatten_torrents")
 
-	# Search the torrent dir for all mp4 files in
-	# the subdirectories
-	for root, dirs, files in os.walk(torrentPath):
-		for dir in dirs:
-			subdir = torrentPath + "/" + dir
-			logging.debug("Working on subdir: %s" %subdir)
-			dirList=os.listdir(subdir)
-			for file in dirList:
-				# Just look at the files and see if it is an mp4
-		        	if file.endswith(".mp4"):
-					logging.debug("Working on show: %s" %file)
-					fullFileName = subdir + "/" + file
-					logging.debug("fullFileName: %s" %fullFileName)
-			            
-		            		# Add the torrent path to the new file name for the move
-		            		changedFileName = torrentPath + "/" + file
-		            		logging.debug("changedFileName: %s" %changedFileName)   
+   # Search the torrent dir for all mp4 files in
+   # the subdirectories
+   for root, dirs, files in os.walk(torrentPath):
+      for dir in dirs:
+         subdir = torrentPath + "/" + dir
+         logging.debug("Working on subdir: %s" %subdir)
+         dirList=os.listdir(subdir)
+         for file in dirList:
+            # Just look at the files and see if it is an mp4
+            if file.endswith(".mp4"):
+               logging.debug("Working on show: %s" %file)
+               fullFileName = subdir + "/" + file
+               logging.debug("fullFileName: %s" %fullFileName)
+           
+               # Add the torrent path to the new file name for the move
+               changedFileName = torrentPath + "/" + file
+               logging.debug("changedFileName: %s" %changedFileName)   
 		            		
-					if (os.name == "posix"):
-						# Remove the database entry to the file within the bittorrent directory
- 						command = "/usr/syno/bin/synoindex -d " + fullFileName + " -t video"
-						synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-						# Wait for synoCommand command to complete before moving forward
-						output = synoCommand.communicate()[0]
+               if (os.name == "posix"):
+                  # Remove the database entry to the file within the bittorrent directory
+                  command = "/usr/syno/bin/synoindex -d " + fullFileName + " -t video"
+                  synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+                  # Wait for synoCommand command to complete before moving forward
+                  output = synoCommand.communicate()[0]
 			            
-		           		# Move the file from the orignal location to the new location
-		            		shutil.move(fullFileName, changedFileName )
+               # Move the file from the orignal location to the new location
+               shutil.move(fullFileName, changedFileName )
 			            
-		        # Delete the subfolder where the mp4 file was originally
-		        # located
-		        logging.debug("Attempt to remove: %s" %subdir)
-	            	shutil.rmtree(subdir)
+         # Delete the subfolder where the mp4 file was originally
+         # located
+         logging.debug("Attempt to remove: %s" %subdir)
+         shutil.rmtree(subdir)
 	            	
-			if (os.name == "posix"):
-				# Remove the database entry to the file within the bittorrent directory
- 				command = "/usr/syno/bin/synoindex -D " + subdir + " -t video"
-				synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-				# Wait for synoCommand command to complete before moving forward
-				output = synoCommand.communicate()[0]
+         if (os.name == "posix"):
+            # Remove the database entry to the file within the bittorrent directory
+            command = "/usr/syno/bin/synoindex -D " + subdir + " -t video"
+            synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            # Wait for synoCommand command to complete before moving forward
+            output = synoCommand.communicate()[0]
 	            	
 	            	
-	logging.debug("Exiting flatten_torrents")
+   logging.debug("Exiting flatten_torrents")
+
+##########################################################
 
 def standardize_name(origFileName):
 	logging.debug("Entering standardize_name: file - %s" % origFileName)
@@ -181,6 +185,8 @@ def standardize_name(origFileName):
 	return newFileName
 	
       
+##########################################################
+
 def organize(file, delimeter):
    logging.debug("Entering orgainize: file: %s  delimeter: %s" %(file, delimeter))
    
@@ -240,6 +246,7 @@ def organize(file, delimeter):
 	   output = synoCommand.communicate()[0]
    
 
+##########################################################
    
    
             
