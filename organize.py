@@ -111,78 +111,78 @@ def flatten_torrents():
 ##########################################################
 
 def standardize_name(origFileName):
-	logging.debug("Entering standardize_name: file - %s" % origFileName)
-	articles = ['a', 'an', 'of', 'the', 'is', 'in']
+   logging.debug("Entering standardize_name: file - %s" % origFileName)
+   articles = ['a', 'an', 'of', 'the', 'is', 'in']
 	
-	# If there is an _ replace it with a . to standardize           
-	file = origFileName.replace('_', '.')
+   # If there is an _ replace it with a . to standardize           
+   file = origFileName.replace('_', '.')
 	
-	# Split the file name based on the .
-	filename_list = file.split('.')
+   # Split the file name based on the .
+   filename_list = file.split('.')
 	
-	# Capitalize the first letter even if it is an article
-	newFileName = [filename_list[0].title()]
-	last_item = newFileName[0]
+   # Capitalize the first letter even if it is an article
+   newFileName = [filename_list[0].title()]
+   last_item = newFileName[0]
 	
-	for part in filename_list[1:-1]:
-	   # The -1 above does not include the file extension
-	   # Fix any odd SxxExx nomenclature
-		if re.search(r"(S\d{2}E\d{2})",part):
-			newFileName.append(part)
-			break
-		elif re.search(r"(s\d{2}e\d{2})",part):
-			# Need to capitalize the S and the E
-			newFileName.append(part.title())
-			break
-			#print("     Now Part of File Name is - %s" % part)
-		elif re.search (r"(^\d{3}$)",part):
-			# We have to make an assumption here that this is 
-			# series that has not run 10 or more years
-			season = "0" + part[0]
-			episode = part[-2:]
-			newFileName.append("S" + season + "E" + episode)
-			break
-		elif re.search (r"(\dx\d\d)",part):
-			# i.e downton_abbey.4x07.hdtv_x264-fov.mp4
-			# We have to make an assumption here that this is 
-			# series that has not run 10 or more years
-			season,episode = part.split("x")
-			newFileName.append("S0" + season + "E" + episode)
-			break
+   for part in filename_list[1:-1]:
+      # The -1 above does not include the file extension
+      # Fix any odd SxxExx nomenclature
+      if re.search(r"(S\d{2}E\d{2})",part):
+         newFileName.append(part)
+         break
+      elif re.search(r"(s\d{2}e\d{2})",part):
+         # Need to capitalize the S and the E
+         newFileName.append(part.title())
+         break
+         #print("     Now Part of File Name is - %s" % part)
+      elif re.search (r"(^\d{3}$)",part):
+         # We have to make an assumption here that this is 
+         # series that has not run 10 or more years
+         season = "0" + part[0]
+         episode = part[-2:]
+         newFileName.append("S" + season + "E" + episode)
+         break
+      elif re.search (r"(\dx\d\d)",part):
+         # i.e downton_abbey.4x07.hdtv_x264-fov.mp4
+         # We have to make an assumption here that this is 
+         # series that has not run 10 or more years
+         season,episode = part.split("x")
+         newFileName.append("S0" + season + "E" + episode)
+         break
 	   
-		else:
-	      # Capitalize the first letter of each work in show
-	      # title unless it is an article of speech
-	      		if (last_item == "Scandal") :
-	      			newFileName.append(part.upper())
-	      		else:
-				newFileName.append(part in articles and part or part.title())
+      else:
+         # Capitalize the first letter of each work in show
+         # title unless it is an article of speech
+         if (last_item == "Scandal") :
+            newFileName.append(part.upper())
+         else:
+            newFileName.append(part in articles and part or part.title())
 				
-		last_item = part	
+      last_item = part	
 			
 	
-	# Add back the mp4 since we should exit the for loop
-	# after the SxxExx part of the name		
-	newFileName.append("mp4")			
+   # Add back the mp4 since we should exit the for loop
+   # after the SxxExx part of the name		
+   newFileName.append("mp4")			
 			  
-	# Join everything back to gether with the . since we delimit
-	# by this later      
-	newFileName = ".".join(newFileName)
+   # Join everything back to gether with the . since we delimit
+   # by this later      
+   newFileName = ".".join(newFileName)
 	
-	qualifiedOrigFileName = torrentPath + "/" + origFileName 
-	qualifiedNewFileName = torrentPath + "/" + newFileName
-	
-	os.rename(qualifiedOrigFileName, qualifiedNewFileName)
-	
-	if (os.name == "posix"):
-		# Remove the database entry to the file within the bittorrent directory
-		command = "/usr/syno/bin/synoindex -d '" + torrentPath + file + "' -t video"
-		synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-		# Wait for synoCommand command to complete before moving forward
-		output = synoCommand.communicate()[0]	
+   qualifiedOrigFileName = torrentPath + "/" + origFileName 
+   qualifiedNewFileName = torrentPath + "/" + newFileName
 
-	logging.debug("Exiting standardize_name: newFileName - %s" % newFileName)
-	return newFileName
+   os.rename(qualifiedOrigFileName, qualifiedNewFileName)
+
+   if (os.name == "posix"):
+      # Remove the database entry to the file within the bittorrent directory
+      command = "/usr/syno/bin/synoindex -d '" + torrentPath + file + "' -t video"
+      synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+      # Wait for synoCommand command to complete before moving forward
+      output = synoCommand.communicate()[0]	
+
+   logging.debug("Exiting standardize_name: newFileName - %s" % newFileName)
+   return newFileName
 	
       
 ##########################################################
