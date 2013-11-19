@@ -69,7 +69,7 @@ def flatten_torrents():
    # the subdirectories
    for root, dirs, files in os.walk(torrentPath):
       for dir in dirs:
-         subdir = torrentPath + "/" + dir
+         subdir = torrentPath + dir
          logging.debug("Working on subdir: %s" %subdir)
          dirList=os.listdir(subdir)
          for file in dirList:
@@ -101,6 +101,7 @@ def flatten_torrents():
          if (os.name == "posix"):
             # Remove the database entry to the file within the bittorrent directory
             command = "/usr/syno/bin/synoindex -D " + subdir + " -t video"
+            logging.info("DLNA Command to remove: %s" %command)
             synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
             # Wait for synoCommand command to complete before moving forward
             output = synoCommand.communicate()[0]
