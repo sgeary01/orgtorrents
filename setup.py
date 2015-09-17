@@ -32,7 +32,7 @@ os.makedirs('Shows/Bittorrent/Mr.Robot.S01E09.HDTV.x264-2HD[rarbg]')
 open('Shows/Bittorrent/Mr.Robot.S01E09.HDTV.x264-2HD[rarbg]/Mr.Robot.S01E09.hdtv.x264-2hd.m4v','w').close()
 
 os.makedirs('Shows/Bittorrent/Mr.Robot.S01E10.HDTV.x264-2HD[rarbg]')
-open('Shows/Bittorrent/Mr.Robot.S01E10.HDTV.x264-2HD[rarbg]/Mr.Robot.S01E09.hdtv.x264-2hd.mkv','w').close()
+open('Shows/Bittorrent/Mr.Robot.S01E10.HDTV.x264-2HD[rarbg]/Mr.Robot.S01E10.hdtv.x264-2hd.mkv','w').close()
 
 
 
