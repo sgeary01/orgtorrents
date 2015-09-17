@@ -52,7 +52,7 @@ def main():
    for file in dirList:
       logging.debug("Found: %s" % file)
       if file.endswith(".mp4"):
-         logging.debug("Processing: %s" % file)
+         logging.info("      %s will be processed" % file)
             
          file = standardize_name(file)
          m_obj = re.search(r"(S\d{2}E\d{2})", file)
@@ -101,7 +101,7 @@ def flatten_torrents():
          if (os.name == "posix"):
             # Remove the database entry to the file within the bittorrent directory
             command = "/usr/syno/bin/synoindex -D " + subdir + " -t video"
-            logging.info("DLNA Command to remove: %s" %command)
+            logging.debug("DLNA Command to remove: %s" %command)
             synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
             # Wait for synoCommand command to complete before moving forward
             output = synoCommand.communicate()[0]
@@ -235,7 +235,7 @@ def organize(file, delimeter):
       logging.info("              Manually move this file if desired") 
    else:
       logging.debug("     File destination: ***%s***" %location)  
-      logging.info("          Moving %s" %(file)) 
+      logging.info("          %s is being moved to" %(file)) 
       logging.info("              to %s" %(location)) 
       shutil.move( torrentPath + file, location) 
    
