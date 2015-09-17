@@ -31,7 +31,7 @@ else:
    print "unknown OS"
 
 
-logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.DEBUG)
+logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.INFO)
 
 logging.info("")
 logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(datetime.datetime.now()))
