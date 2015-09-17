@@ -31,11 +31,19 @@ else:
    print "unknown OS"
 
 
-logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.INFO)
+logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.DEBUG)
 
 logging.info("")
 logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(datetime.datetime.now()))
 logging.info("")
+
+
+# Create a list of file extension for processing
+
+EXTENSIONS = []
+EXTENSIONS.append(".mp4")
+EXTENSIONS.append(".m4v")
+EXTENSIONS.append(".mkv")
 
 
 ##########################################################
@@ -51,7 +59,7 @@ def main():
    
    for file in dirList:
       logging.debug("Found: %s" % file)
-      if file.endswith(".mp4"):
+      if os.path.splitext(file)[1] in EXTENSIONS:
          logging.info("      %s will be processed" % file)
             
          file = standardize_name(file)
@@ -65,16 +73,19 @@ def main():
 def flatten_torrents():
    logging.debug("Entering flatten_torrents")
 
-   # Search the torrent dir for all mp4 files in
+   # Search the torrent dir for all expected video files in
    # the subdirectories
    for root, dirs, files in os.walk(torrentPath):
       for dir in dirs:
          subdir = torrentPath + dir
-         logging.debug("Working on subdir: %s" %subdir)
+         logging.debug("\n\nWorking on subdir: %s" %subdir)
          dirList=os.listdir(subdir)
          for file in dirList:
-            # Just look at the files and see if it is an mp4
-            if file.endswith(".mp4"):
+            logging.debug("File Name: %s" %file)
+            
+            # Just look at the files and see if it is an file of interest
+            if os.path.splitext(file)[1] in EXTENSIONS:
+               logging.debug("****** EXTENSION MATCH! ******")
                logging.debug("Working on show: %s" %file)
                fullFileName = subdir + "/" + file
                logging.debug("fullFileName: %s" %fullFileName)
@@ -93,7 +104,7 @@ def flatten_torrents():
                # Move the file from the orignal location to the new location
                shutil.move(fullFileName, changedFileName )
 			            
-         # Delete the subfolder where the mp4 file was originally
+         # Delete the subfolder where the file was originally
          # located
          logging.debug("Attempt to remove: %s" %subdir)
          shutil.rmtree(subdir)
@@ -162,14 +173,16 @@ def standardize_name(origFileName):
       last_item = part	
 			
 	
-   # Add back the mp4 since we should exit the for loop
-   # after the SxxExx part of the name		
-   newFileName.append("mp4")			
+   # Add back the extension since we should exit the for loop
+   # after the SxxExx part of the name.  Also remove the .
+   # from the extension as well.		
+   newFileName.append((os.path.splitext(file)[1]).strip("."))			
 			  
    # Join everything back to gether with the . since we delimit
-   # by this later      
+   # by this later 
+   
    newFileName = ".".join(newFileName)
-	
+
    qualifiedOrigFileName = torrentPath + "/" + origFileName 
    qualifiedNewFileName = torrentPath + "/" + newFileName
 
