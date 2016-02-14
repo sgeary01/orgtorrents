@@ -19,14 +19,36 @@ import datetime
 import subprocess
 import time
 
+#####################################################################
+# If the altshows.py file exists source that file
+#
+#  This file should be in the format of:
+#       ALTSHOWS = []
+#       ALTSHOWS.append("POSIX PATH")
+#       ALTSHOWS.append("NT PATH")
+#       ALTSHOWS.append("Show 1")
+#       ALTSHOWS.append("Show 2")
+#       <cont>
+####################################################
+if os.path.exists("altshows.py"):
+   altshows = 1
+   execfile("altshows.py")
+else:
+   altshows = 0
+
 #  Check what host we're running on to allow
 # for running on NAS or Windows host
 if (os.name == "posix"):
    torrentPath = "/volume1/video/Bittorrent/"
    baseTVShowLocation = "/volume1/video/TV Shows/"
+   if altshows:
+      altBaseTVShowLocation = ALTSHOWS[0]
+    
 elif (os.name == "nt"):    
    torrentPath = "./Shows/Bittorrent/"
    baseTVShowLocation = "./Shows/TV Shows/"
+   if altshows:
+      altBaseTVShowLocation = ALTSHOWS[1]
 else:
    print "unknown OS"
 
@@ -214,9 +236,13 @@ def organize(file, delimeter):
    showName = showName.replace('.', ' ')
    showName = showName.strip()
    logging.debug("     show name: ***%s***" %showName)
-   
+      
    showFolder = baseTVShowLocation + showName
-   
+
+   if altshows:
+      if showName in ALTSHOWS:
+         showFolder = altBaseTVShowLocation + showName   
+      
    if not os.path.exists(showFolder):
       logging.debug("     Folder does not exist: ***%s***" %showFolder)
       logging.debug("     Create and add to database")
