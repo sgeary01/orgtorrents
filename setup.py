@@ -3,8 +3,8 @@ import shutil
 import os
 
 
-if (os.path.exists('Shows/Bittorrent/')):
-   shutil.rmtree('Shows/Bittorrent/')
+if (os.path.exists('Shows')):
+   shutil.rmtree('Shows/')
 
 os.makedirs('Shows/Bittorrent')
 
@@ -34,7 +34,4 @@ open('Shows/Bittorrent/Mr.Robot.S01E09.HDTV.x264-2HD[rarbg]/Mr.Robot.S01E09.hdtv
 os.makedirs('Shows/Bittorrent/Mr.Robot.S01E10.HDTV.x264-2HD[rarbg]')
 open('Shows/Bittorrent/Mr.Robot.S01E10.HDTV.x264-2HD[rarbg]/Mr.Robot.S01E10.hdtv.x264-2hd.mkv','w').close()
 
-
-
-if (os.path.exists('Shows/TV Shows')):
-   shutil.rmtree('Shows/TV Shows')
+   
