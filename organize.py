@@ -19,17 +19,32 @@ import datetime
 import subprocess
 import time
 
-#####################################################################
-# If the altshows.py file exists source that file
+#########################################################################
+#   If the altshows.py file exists source that file.  This file contains
+#   the names of shows and the path that these shows should be organzied
+#   into vs the default location
 #
-#  This file should be in the format of:
-#       ALTSHOWS = []
-#       ALTSHOWS.append("POSIX PATH")
-#       ALTSHOWS.append("NT PATH")
-#       ALTSHOWS.append("Show 1")
-#       ALTSHOWS.append("Show 2")
-#       <cont>
-####################################################
+#   This file should be in the form of:
+#
+#   # Alternate shows and paths 2
+#   ALT1SHOWS = []
+#   ALT1SHOWS.append("/volume1/video/alt_path/TV Shows/")
+#   ALT1SHOWS.append("./Shows/alt_path/TV Shows/")
+#   ALT1SHOWS.append("SHOW_1")
+#   ALT1SHOWS.append("SHOW_2")
+#
+#   # Alternate shows and paths 2
+#   ALT2SHOWS = []
+#   ALT2SHOWS.append("/volume1/video/alt_path2/TV Shows/")
+#   ALT2SHOWS.append("./Shows/alt_path2/TV Shows/")
+#   ALT2SHOWS.append("SHOW_3")
+#   ALT2SHOWS.append("SHOW_4")
+#
+#   ALT_LISTS =[]
+#   ALT_LISTS.append(ALT1SHOWS)
+#   ALT_LISTS.append(ALT2SHOWS)
+#
+########################################################################
 if os.path.exists("altshows.py"):
    altshows = 1
    execfile("altshows.py")
@@ -41,14 +56,9 @@ else:
 if (os.name == "posix"):
    torrentPath = "/volume1/video/Bittorrent/"
    baseTVShowLocation = "/volume1/video/TV Shows/"
-   if altshows:
-      altBaseTVShowLocation = ALTSHOWS[0]
-    
 elif (os.name == "nt"):    
    torrentPath = "./Shows/Bittorrent/"
    baseTVShowLocation = "./Shows/TV Shows/"
-   if altshows:
-      altBaseTVShowLocation = ALTSHOWS[1]
 else:
    print "unknown OS"
 
@@ -236,12 +246,24 @@ def organize(file, delimeter):
    showName = showName.replace('.', ' ')
    showName = showName.strip()
    logging.debug("     show name: ***%s***" %showName)
-      
-   showFolder = baseTVShowLocation + showName
-
+   
+   TVShowLocation = baseTVShowLocation   
+   
+   # If the altshows.py file was present than each show needs to be checked
+   # against the shows in those lists
    if altshows:
-      if showName in ALTSHOWS:
-         showFolder = altBaseTVShowLocation + showName   
+        for LIST in ALT_LISTS:
+            # Standardize the file name and the list names all to CAPS
+            # for comparison and change the location where the file
+            # will be moved too if there is a match.
+            if showName.upper() in map(str.upper, LIST):
+                if (os.name == "posix"):
+                    TVShowLocation =  LIST[0] 
+                elif (os.name =="nt"):
+                    TVShowLocation =  LIST[1]
+   
+   # Set the show folder to the correct location.                 
+   showFolder = os.path.join(TVShowLocation, showName)                    
       
    if not os.path.exists(showFolder):
       logging.debug("     Folder does not exist: ***%s***" %showFolder)
