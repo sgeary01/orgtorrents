@@ -18,6 +18,7 @@ import logging
 import datetime
 import subprocess
 import time
+import sys
 
 #########################################################################
 #   If the altshows.py file exists source that file.  This file contains
@@ -52,8 +53,8 @@ if (os.name == "posix"):
    torrentPath = "/volume1/video/Bittorrent/"
    baseTVShowLocation = "/volume1/video/TV Shows/"
 elif (os.name == "nt"):    
-   torrentPath = "./Shows/Bittorrent/"
-   baseTVShowLocation = "./Shows/TV Shows/"
+   torrentPath = "C:/Shows/Bittorrent/"
+   baseTVShowLocation = "C:/Shows/TV Shows/"
 else:
    print "unknown OS"
 
@@ -63,12 +64,14 @@ logging.info("")
 logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(datetime.datetime.now()))
 logging.info("")
 
-if os.path.exists("altshows.py"):
+altshowsList = os.path.join(os.path.dirname(os.path.realpath(sys.argv[0])), "altshows.py")
+
+if os.path.exists(altshowsList):
    altshows = 1
-   execfile("altshows.py")
+   execfile(altshowsList)
    logging.debug("  List containing alternate show locations found")
    logging.debug("  ")
-   logging.info("  altshows.py loaded")
+   logging.info("     %s loaded", altshowsList)
 else:
    altshows = 0
 
