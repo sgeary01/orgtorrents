@@ -45,11 +45,6 @@ import time
 #   ALT_LISTS.append(ALT2SHOWS)
 #
 ########################################################################
-if os.path.exists("altshows.py"):
-   altshows = 1
-   execfile("altshows.py")
-else:
-   altshows = 0
 
 #  Check what host we're running on to allow
 # for running on NAS or Windows host
@@ -62,13 +57,20 @@ elif (os.name == "nt"):
 else:
    print "unknown OS"
 
-
 logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.INFO)
 
 logging.info("")
 logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(datetime.datetime.now()))
 logging.info("")
 
+if os.path.exists("altshows.py"):
+   altshows = 1
+   execfile("altshows.py")
+   logging.debug("  List containing alternate show locations found")
+   logging.debug("  ")
+   logging.info("  altshows.py loaded")
+else:
+   altshows = 0
 
 # Create a list of file extension for processing
 
@@ -87,12 +89,16 @@ def main():
    dirList=os.listdir(torrentPath)
 
    numShows = len(dirList)
-   logging.debug("Found %i possible shows" %numShows)
+   logging.debug("   Found %i possible shows" %numShows)
    
    for file in dirList:
-      logging.debug("Found: %s" % file)
+      logging.debug("  ")
+      logging.debug("  =========================================================")
+      logging.debug("  ")
+      logging.debug("  ---> File Found: %s" % file)
       if os.path.splitext(file)[1] in EXTENSIONS:
-         logging.info("      %s will be processed" % file)
+         logging.info(" ")
+         logging.info("   ---> %s will be processed" % file)
             
          file = standardize_name(file)
          m_obj = re.search(r"(S\d{2}E\d{2})", file)
@@ -103,28 +109,29 @@ def main():
 ##########################################################
 
 def flatten_torrents():
-   logging.debug("Entering flatten_torrents")
+   logging.debug(" ****  Entering flatten_torrents")
 
    # Search the torrent dir for all expected video files in
    # the subdirectories
    for root, dirs, files in os.walk(torrentPath):
       for dir in dirs:
          subdir = torrentPath + dir
-         logging.debug("\n\nWorking on subdir: %s" %subdir)
+         logging.debug("  ")
+         logging.debug(" ----> Working on subdir: %s  --" %subdir)
          dirList=os.listdir(subdir)
          for file in dirList:
-            logging.debug("File Name: %s" %file)
+            logging.debug("          File Name: %s" %file)
             
             # Just look at the files and see if it is an file of interest
             if os.path.splitext(file)[1] in EXTENSIONS:
-               logging.debug("****** EXTENSION MATCH! ******")
-               logging.debug("Working on show: %s" %file)
+               logging.debug("            File Extension %s in list of EXTENSIONS" %os.path.splitext(file)[1])
+               logging.debug("            Working on show: %s" %file)
                fullFileName = subdir + "/" + file
-               logging.debug("fullFileName: %s" %fullFileName)
+               logging.debug("            fullFileName: %s" %fullFileName)
            
                # Add the torrent path to the new file name for the move
                changedFileName = torrentPath + "/" + file
-               logging.debug("changedFileName: %s" %changedFileName)   
+               logging.debug("            changedFileName: %s" %changedFileName)   
 		            		
                if (os.name == "posix"):
                   # Remove the database entry to the file within the bittorrent directory
@@ -138,7 +145,7 @@ def flatten_torrents():
 			            
          # Delete the subfolder where the file was originally
          # located
-         logging.debug("Attempt to remove: %s" %subdir)
+         logging.debug("            Attempt to remove: %s" %subdir)
          shutil.rmtree(subdir)
 	            	
          if (os.name == "posix"):
@@ -150,12 +157,14 @@ def flatten_torrents():
             output = synoCommand.communicate()[0]
 	            	
 	            	
-   logging.debug("Exiting flatten_torrents")
-
+   logging.debug(" ***   Exiting flatten_torrents")
+   logging.debug(" ")
+   
 ##########################################################
 
 def standardize_name(origFileName):
-   logging.debug("Entering standardize_name: file - %s" % origFileName)
+   logging.debug("  ")
+   logging.debug("    +---+  Entering standardize_name: file - %s" % origFileName)
    articles = ['a', 'an', 'of', 'the', 'is', 'in']
 	
    # If there is an _ replace it with a . to standardize           
@@ -181,7 +190,7 @@ def standardize_name(origFileName):
          #print("     Now Part of File Name is - %s" % part)
       elif re.search (r"(^\d{3}$)",part):
          if (part == "100"):
-            logging.debug("Exception case for show The 100")
+            logging.debug("     Exception case for show The 100")
             newFileName.append(part)
          else:
              # We have to make an assumption here that this is 
@@ -231,43 +240,51 @@ def standardize_name(origFileName):
       # Wait for synoCommand command to complete before moving forward
       output = synoCommand.communicate()[0]	
 
-   logging.debug("Exiting standardize_name: newFileName - %s" % newFileName)
+   logging.debug("    +---+  Exiting standardize_name: newFileName - %s" % newFileName)
+
    return newFileName
 	
       
 ##########################################################
 
 def organize(file, delimeter):
-   logging.debug("Entering orgainize: file: %s  delimeter: %s" %(file, delimeter))
+   logging.debug("  ")
+   logging.debug(" ------>  Entering orgainize: file: %s  delimeter: %s" %(file, delimeter))
    
    showName, showExtension = file.split(delimeter)
    
    # Remove the . from the show name for directory creation
    showName = showName.replace('.', ' ')
    showName = showName.strip()
-   logging.debug("     show name: ***%s***" %showName)
+   logging.debug("            showName: --> %s" %showName)
    
    TVShowLocation = baseTVShowLocation   
    
    # If the altshows.py file was present than each show needs to be checked
    # against the shows in those lists
    if altshows:
+        logging.debug("  ")
+        logging.debug("            Compare showName vs shows in ALT_LIST")
         for LIST in ALT_LISTS:
             # Standardize the file name and the list names all to CAPS
             # for comparison and change the location where the file
             # will be moved too if there is a match.
             if showName.upper() in map(str.upper, LIST):
                 if (os.name == "posix"):
-                    TVShowLocation =  LIST[0] 
+                    TVShowLocation =  LIST[0]
+                    logging.debug("  !!! -->  TVShowLocation Changed To:  %s" %TVShowLocation) 
                 elif (os.name =="nt"):
                     TVShowLocation =  LIST[1]
+                    logging.debug("  !!! -->  TVShowLocation Changed To:  %s" %TVShowLocation)
+            
    
    # Set the show folder to the correct location.                 
    showFolder = os.path.join(TVShowLocation, showName)                    
       
    if not os.path.exists(showFolder):
-      logging.debug("     Folder does not exist: ***%s***" %showFolder)
-      logging.debug("     Create and add to database")
+      logging.debug(" ")
+      logging.debug("            Show Folder does not exist:")
+      logging.debug("                  Creating Show Folder: +--> %s" %showFolder)
       os.makedirs(showFolder)
       
       if (os.name == "posix"):
@@ -279,13 +296,14 @@ def organize(file, delimeter):
    # then remove the leading 0 if present
    season = delimeter[1:3]
    season = season.lstrip("0")
-   logging.debug("     season: ***%s***" %season)
+   logging.debug(" ")
+   logging.debug("            Show Season: --> %s" %season)
       
    # Create destination variable
    location = showFolder + '/Season ' + season + '/'
    if not os.path.exists(location):
-      logging.debug("     Folder does not exist: ***%s***" %location)
-      logging.debug("     Create and add to database")
+      logging.debug("            Season Folder does not exist:")
+      logging.debug("                Creating Season Folder: +--> %s" %location)
       os.makedirs(location)
       
       if (os.name == "posix"):
@@ -295,13 +313,16 @@ def organize(file, delimeter):
          output = synoCommand.communicate()[0]
          
    if os.path.exists(location + file):
-      logging.info("   ****   File %s already exists" %(file)) 
-      logging.info("              at %s" %(location)) 
-      logging.info("              Manually move this file if desired") 
+      logging.debug(" ")
+      logging.info("   !!!!!   File %s already exists" %(file)) 
+      logging.info("               at %s" %(location)) 
+      logging.info("               Manually move this file if desired") 
    else:
-      logging.debug("     File destination: ***%s***" %location)  
-      logging.info("          %s is being moved to" %(file)) 
-      logging.info("              to %s" %(location)) 
+      logging.debug(" ")
+      logging.debug("          File destination: +-> %s" %location)
+      logging.debug(" ")  
+      logging.info("           %s is being moved to" %(file)) 
+      logging.info("               to %s" %(location)) 
       shutil.move( torrentPath + file, location) 
    
    if (os.name == "posix"):
