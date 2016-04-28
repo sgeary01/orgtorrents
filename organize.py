@@ -71,7 +71,7 @@ if os.path.exists(altshowsList):
    execfile(altshowsList)
    logging.debug("  List containing alternate show locations found")
    logging.debug("  ")
-   logging.info("     %s loaded", altshowsList)
+   logging.debug("     %s loaded", altshowsList)
 else:
    altshows = 0
 
