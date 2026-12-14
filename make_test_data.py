@@ -11,7 +11,7 @@
 #  Usage:
 #    python3 make_test_data.py
 #    python3 organize.py --config test_data/config.json
-#    cat test_data/organize.log test_data/organize.status.json
+#    cat test_data/organize.log
 #
 ######################################################################
 
@@ -63,7 +63,6 @@ def main():
     # Relative paths resolve against test_data/ (see organize.load_config)
     config["baseFolder"] = "."
     config["logFile"] = "organize.log"
-    config["statusFile"] = "organize.status.json"
 
     torrentPath = os.path.join(TEST_DIR, config["torrentFolder"])
     os.makedirs(torrentPath)

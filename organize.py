@@ -10,13 +10,13 @@
 #  Would be filed into  .../A Show I Watch/Season 1/A.Show.I.Watch.S01E03.mkv
 #
 #  Logging:
-#    - A run that does something (moves, replaces, deletes duplicates) or hits
-#      a new problem logs one line per action plus a "Run complete" summary.
+#    - A run that does something (moves, replaces, deletes duplicates) logs
+#      one line per action plus a "Run complete" summary.
 #    - An idle run logs a single IDLE line. Consecutive idle runs replace that
 #      line instead of adding more, so it shows the latest check time, how many
 #      idle checks in a row, and when the idle stretch started.
-#    - statusFile tracks files left unprocessed between runs, so a problem
-#      with the same file is logged once, not every run.
+#    - Files that can't be filed don't count as activity on their own. They
+#      are listed on the IDLE line, or as Unprocessed lines in a busy run.
 #    - logFile rotates at LOG_MAX_BYTES, keeping LOG_BACKUPS old copies.
 #
 ######################################################################
@@ -41,9 +41,9 @@ logger = logging.getLogger(__name__)
 
 #----------------------------------------------------------------------#
 def load_config(configurationFile):
-    # Relative paths in the config (baseFolder, logFile, statusFile) are resolved
-    # against the config file's own directory, so a test config can live next to
-    # its test data. Absolute paths are left as-is.
+    # Relative paths in the config (baseFolder, logFile) are resolved against
+    # the config file's own directory, so a test config can live next to its
+    # test data. Absolute paths are left as-is.
     try:
         with open(configurationFile, "r") as file_ptr:
             configDetails = json.load(file_ptr)
@@ -58,38 +58,26 @@ def load_config(configurationFile):
             sys.exit("Configuration file %s is missing '%s'." %(configurationFile, key))
         configDetails[key] = os.path.join(configDir, configDetails[key])
 
-    # statusFile is optional: default to <logFile without extension>.status.json
-    if "statusFile" in configDetails:
-        configDetails["statusFile"] = os.path.join(configDir, configDetails["statusFile"])
-    else:
-        configDetails["statusFile"] = os.path.splitext(configDetails["logFile"])[0] + ".status.json"
-
     return configDetails
 
 #----------------------------------------------------------------------#
 class RunResult:
     # Tallies what a run did, and tracks files that could not be processed.
 
-    def __init__(self, knownProblems):
+    def __init__(self):
         self.moved = 0
         self.replaced = 0
         self.duplicates = 0
-        self.newProblems = 0
-        self.knownProblems = knownProblems   # name -> reason, from the last run
-        self.unprocessed = {}                # name -> reason, for this run
+        self.unprocessed = {}    # name -> reason
 
     def problem(self, name, reason, level=logging.WARNING):
-        # Log a problem once. If the same file was already unprocessed last
-        # run, keep it on the list but only mention it at DEBUG.
+        # Only written to the log if the run is busy; on an idle run the
+        # file is listed on the IDLE line instead.
         self.unprocessed[name] = reason
-        if name in self.knownProblems:
-            logger.debug("Still unprocessed: %s (%s)" %(name, reason))
-        else:
-            self.newProblems += 1
-            logger.log(level, "Unprocessed %s: %s" %(name, reason))
+        logger.log(level, "Unprocessed %s: %s" %(name, reason))
 
     def changed(self):
-        return bool(self.moved or self.replaced or self.duplicates or self.newProblems)
+        return bool(self.moved or self.replaced or self.duplicates)
 
     def summary(self):
         parts = []
@@ -102,27 +90,6 @@ class RunResult:
         if self.unprocessed:
             parts.append("%d unprocessed" %len(self.unprocessed))
         return ", ".join(parts) if parts else "idle, nothing to process"
-
-#----------------------------------------------------------------------#
-def load_status(statusFile):
-    try:
-        with open(statusFile, "r") as file_ptr:
-            return json.load(file_ptr)
-    except (OSError, json.JSONDecodeError):
-        return {}
-
-def save_status(statusFile, startTime, result):
-    status = {
-        "lastRun": startTime.strftime("%Y-%m-%d %H:%M:%S"),
-        "result": result.summary(),
-        "unprocessed": result.unprocessed,
-    }
-    try:
-        with open(statusFile, "w") as file_ptr:
-            json.dump(status, file_ptr, indent=4)
-            file_ptr.write("\n")
-    except OSError as e:
-        logger.error("Unable to write status file %s: %s" %(statusFile, e))
 
 #----------------------------------------------------------------------#
 def write_idle_line(logFile, now, unprocessed):
@@ -153,7 +120,8 @@ def write_idle_line(logFile, now, unprocessed):
 
     line = "%s IDLE    No new files, %d check%s since %s" %(timestamp, checks, "" if checks == 1 else "s", since)
     if unprocessed:
-        line += "; still unprocessed: %s" %", ".join(unprocessed)
+        line += "; unprocessed: " + ", ".join("%s (%s)" %(name, unprocessed[name])
+                                               for name in sorted(unprocessed))
     line += "\n"
 
     try:
@@ -197,15 +165,12 @@ def main():
     configDetails = load_config(args.config)
     buffer = setup_logging(configDetails["logFile"], args.debug)
 
-    status = load_status(configDetails["statusFile"])
-    result = RunResult(status.get("unprocessed", {}))
+    result = RunResult()
 
     torrentFolder = os.path.join(configDetails["baseFolder"], configDetails["torrentFolder"])
 
     for item in sorted(os.listdir(torrentFolder), key=str.lower):
         process_item(configDetails, torrentFolder, item, result)
-
-    save_status(configDetails["statusFile"], startTime, result)
 
     fileHandler = buffer.target
     if args.debug or result.changed():
@@ -213,7 +178,7 @@ def main():
         buffer.flush()
     else:
         buffer.buffer.clear()
-        write_idle_line(configDetails["logFile"], startTime, sorted(result.unprocessed))
+        write_idle_line(configDetails["logFile"], startTime, result.unprocessed)
     buffer.close()
     fileHandler.close()
 
