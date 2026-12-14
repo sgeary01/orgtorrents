@@ -11,46 +11,59 @@
 #
 ######################################################################
 
-import sys, os, logging, datetime, json, re, shutil, subprocess
-from pathlib import Path
+import sys, os, logging, datetime, json, re, shutil, argparse
 
 
-configurationFile = os.path.join(os.path.dirname(os.path.realpath(__file__)), "config.json")
+DEFAULT_CONFIG = os.path.join(os.path.dirname(os.path.realpath(__file__)), "config.json")
 
 ###################################################################################
 # Test the version of python to make sure it's at least the version the script
 # was tested on, otherwise there could be unexpected results
 if sys.version_info < (3, 8):
-    raise Exception("The current version of Python is less than 3.5 which is unsupported.")
-else:
-    pass
+    raise Exception("Python 3.8 or later is required.")
 
-###################################################################################
-#  Set up logging handler to allow for different levels of logging to be capture
-logFile = "/volume1/video/Bittorrent/orgTorrents.log"
-logging.basicConfig(format='%(asctime)-8s %(levelname)-8s [%(lineno)-3d] %(message)s', 
-                    datefmt='%H:%M:%S', filename=logFile, filemode='a',level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 #----------------------------------------------------------------------#
+def load_config(configurationFile):
+    # Relative paths in the config (baseFolder, logFile) are resolved against
+    # the config file's own directory, so a test config can live next to its
+    # test data. Absolute paths are left as-is.
+    try:
+        with open(configurationFile, "r") as file_ptr:
+            configDetails = json.load(file_ptr)
+    except FileNotFoundError:
+        sys.exit("Configuration file %s does not exist." %configurationFile)
+    except (OSError, json.JSONDecodeError) as e:
+        sys.exit("Unable to read configuration file %s: %s" %(configurationFile, e))
+
+    configDir = os.path.dirname(os.path.realpath(configurationFile))
+    for key in ("baseFolder", "logFile"):
+        if key not in configDetails:
+            sys.exit("Configuration file %s is missing '%s'." %(configurationFile, key))
+        configDetails[key] = os.path.join(configDir, configDetails[key])
+
+    return configDetails
+
+#----------------------------------------------------------------------#
 def main():
-    
+
+    parser = argparse.ArgumentParser(description="File downloaded TV episodes into show/season folders.")
+    parser.add_argument("-c", "--config", default=DEFAULT_CONFIG,
+                        help="path to config file (default: config.json next to this script)")
+    parser.add_argument("-d", "--debug", action="store_true", help="log at DEBUG level")
+    args = parser.parse_args()
+
+    configDetails = load_config(args.config)
+
+    # Set up logging handler to allow for different levels of logging to be captured
+    logging.basicConfig(format='%(asctime)-8s %(levelname)-8s [%(lineno)-3d] %(message)s',
+                        datefmt='%H:%M:%S', filename=configDetails["logFile"], filemode='a',
+                        level=logging.DEBUG if args.debug else logging.INFO)
 
     logging.info("")
     logging.info(" " + str(datetime.date.today().strftime("%A")) + " - " + str(datetime.datetime.now()))
     logging.info("")
-
-    if os.path.exists(configurationFile):
-        try:
-            file_ptr = open(configurationFile, "r")
-            configDetails = json.load(file_ptr)
-            file_ptr.close()
-        except:
-            logger.error("Unable to open configuration file: %s" %configurationFile)
-            sys.exit()
-    else:
-        logger.error("Configuration file %s does not exist." %configurationFile)
-        sys.exit()
 
     torrentFolder = os.path.join(configDetails["baseFolder"], configDetails["torrentFolder"])
 
@@ -276,15 +289,14 @@ def determine_show_folder(configDetails, torrentFileName):
 
         logger.debug("        Series Name: %s  Season: %s  Episode: %s" %(seriesName, seasonNumber, episodeNumber))
 
-        # Check if seriesName is an altshow or not
-        if seriesName.upper() in map(str.upper, configDetails["altshows"]["SMG"]["shows"]):
-            tvShowFolder = configDetails["altshows"]["SMG"]["tvShowFolder"]
-        elif seriesName.upper() in map(str.upper, configDetails["altshows"]["KRG"]["shows"]):
-            tvShowFolder = configDetails["altshows"]["KRG"]["tvShowFolder"]
-        elif seriesName.upper() in map(str.upper, configDetails["altshows"]["CMG"]["shows"]):
-            tvShowFolder = configDetails["altshows"]["CMG"]["tvShowFolder"]
-        else:
-            tvShowFolder =  configDetails["tvShowFolder"]
+        # Check if seriesName is an altshow or not. First matching group wins,
+        # in the order the groups appear in config.json.
+        tvShowFolder = configDetails["tvShowFolder"]
+        for group, details in configDetails.get("altshows", {}).items():
+            if seriesName.upper() in map(str.upper, details["shows"]):
+                logger.debug("        Matched altshow group %s" %group)
+                tvShowFolder = details["tvShowFolder"]
+                break
 
         tvShowFolder = os.path.join(tvShowFolder, seriesName, "Season %s") %seasonNumber
 

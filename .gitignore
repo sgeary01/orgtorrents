@@ -1,3 +1,4 @@
-Shows/
-organize.log
+test_data/
+*.log
 altshows.py
+__pycache__/

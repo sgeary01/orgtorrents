@@ -2,6 +2,7 @@
     "baseFolder" : "/volume1/video",
     "torrentFolder": "Bittorrent",
     "tvShowFolder" : "TV Shows",
+    "logFile" : "/volume1/video/Bittorrent/orgTorrents.log",
     "validExtensions" : [".mp4", ".m4v", ".mkv"],
     "altshows" :
     {
