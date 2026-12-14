@@ -19,7 +19,7 @@ For each item in `<baseFolder>/<torrentFolder>`:
 
 ## Config
 
-`config.json` sits next to the script. Relative `baseFolder` and `logFile` paths resolve against the config file's directory.
+`config.json` sits next to the script. Relative `baseFolder`, `logFile` and `statusFile` paths resolve against the config file's directory.
 
 | Key | Meaning |
 |---|---|
@@ -27,10 +27,29 @@ For each item in `<baseFolder>/<torrentFolder>`:
 | `torrentFolder` | Download folder under `baseFolder` |
 | `tvShowFolder` | Default destination under `baseFolder` |
 | `logFile` | Log file path |
+| `statusFile` | Optional. Internal state between runs. Defaults to `<logFile>.status.json` |
 | `validExtensions` | Video extensions to process |
 | `altshows` | Named groups, each with its own `tvShowFolder` and a list of `shows` |
 
 To route a show to an alt folder, add its name to the group's `shows` list exactly as it appears after normalization (dots become spaces, e.g. `Poldark 2015`). New groups need no code change.
+
+## Logging
+
+Everything is in `logFile`.
+
+- **Busy runs** write one line per action (`Moved`, `Replaced`, `Duplicate`, `Unprocessed`) plus a `Run complete` summary.
+- **Idle runs** write a single `IDLE` line. If the log already ends with one, it is replaced, not added to, so a stretch of idle runs is always one line showing the latest check, how many checks in a row, and when the stretch began.
+- **Files that can't be filed** (no SxxExx tag, move failed) are logged once as `Unprocessed`, then listed on the `IDLE` line while they stay stuck.
+- **The log rotates** at 1 MB, keeping 3 old copies (`.log.1` to `.log.3`).
+- **`-d` / `--debug`** logs everything, including idle runs.
+
+```
+2026-12-13 18:00:02 INFO    Moved     Grantchester.S09E02.mkv -> TV Shows - KRG/Grantchester/Season 9
+2026-12-13 18:00:02 INFO    Run complete: 1 moved
+2026-12-13 20:30:01 IDLE    No new files, 10 checks since 2026-12-13 18:15:01
+```
+
+`statusFile` is internal state: it remembers which files were already reported as unprocessed so they aren't logged every run.
 
 ## Usage
 
@@ -46,8 +65,8 @@ Requires Python 3.8+.
 
 ```
 python3 make_test_data.py
-python3 organize.py --config test_data/config.json --debug
-find test_data -type f | sort
+python3 organize.py --config test_data/config.json
+cat test_data/organize.log test_data/organize.status.json
 ```
 
 `make_test_data.py` copies `config.json` into `test_data/` with local paths and creates empty dummy episodes (default and alt-show cases). `test_data/` is gitignored and rebuilt on every run.

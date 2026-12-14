@@ -3,6 +3,7 @@
     "torrentFolder": "Bittorrent",
     "tvShowFolder" : "TV Shows",
     "logFile" : "/volume1/video/Bittorrent/orgTorrents.log",
+    "statusFile" : "/volume1/video/Bittorrent/orgTorrents.status.json",
     "validExtensions" : [".mp4", ".m4v", ".mkv"],
     "altshows" :
     {
