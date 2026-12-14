@@ -5,339 +5,292 @@
 #  Python script to organize tv show files download via torrent to file
 #  them via showname and season
 #
-#  i.e.  A.Show.I.Watch.S01E03.mp4
+#  i.e.  A.Show.I.Watch.S01E03.mkv
 #
-#  Would be filed into  .../A Show I Watch/Season 1/s A.Show.I.Watch.S01E03.mp4
+#  Would be filed into  .../A Show I Watch/Season 1/s A.Show.I.Watch.S01E03.mkv
 #
 ######################################################################
 
-import os
-import re
-import shutil
-import logging
-import datetime
-import subprocess
-import time
-import sys
+import sys, os, logging, datetime, json, re, shutil, subprocess
+from pathlib import Path
 
-#########################################################################
-#   If the altshows.py file exists source that file.  This file contains
-#   the names of shows and the path that these shows should be organzied
-#   into vs the default location
-#
-#   This file should be in the form of:
-#
-#   # Alternate shows and paths 2
-#   ALT1SHOWS = []
-#   ALT1SHOWS.append("/volume1/video/alt_path/TV Shows/")
-#   ALT1SHOWS.append("./Shows/alt_path/TV Shows/")
-#   ALT1SHOWS.append("SHOW_1")
-#   ALT1SHOWS.append("SHOW_2")
-#
-#   # Alternate shows and paths 2
-#   ALT2SHOWS = []
-#   ALT2SHOWS.append("/volume1/video/alt_path2/TV Shows/")
-#   ALT2SHOWS.append("./Shows/alt_path2/TV Shows/")
-#   ALT2SHOWS.append("SHOW_3")
-#   ALT2SHOWS.append("SHOW_4")
-#
-#   ALT_LISTS =[]
-#   ALT_LISTS.append(ALT1SHOWS)
-#   ALT_LISTS.append(ALT2SHOWS)
-#
-########################################################################
 
-#  Check what host we're running on to allow
-# for running on NAS or Windows host
-if (os.name == "posix"):
-   torrentPath = "/volume1/video/Bittorrent/"
-   baseTVShowLocation = "/volume1/video/TV Shows/"
-elif (os.name == "nt"):    
-   torrentPath = "C:/Shows/Bittorrent/"
-   baseTVShowLocation = "C:/Shows/TV Shows/"
+configurationFile = os.path.join(os.path.dirname(os.path.realpath(__file__)), "config.json")
+
+###################################################################################
+# Test the version of python to make sure it's at least the version the script
+# was tested on, otherwise there could be unexpected results
+if sys.version_info < (3, 8):
+    raise Exception("The current version of Python is less than 3.5 which is unsupported.")
 else:
-   print "unknown OS"
+    pass
 
-logging.basicConfig(filename=torrentPath + "OrgTorrents.log", level=logging.INFO)
+###################################################################################
+#  Set up logging handler to allow for different levels of logging to be capture
+logFile = "/volume1/video/Bittorrent/orgTorrents.log"
+logging.basicConfig(format='%(asctime)-8s %(levelname)-8s [%(lineno)-3d] %(message)s', 
+                    datefmt='%H:%M:%S', filename=logFile, filemode='a',level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-logging.info("")
-logging.info("    " + str(datetime.date.today().strftime("%A")) + "  -  " + str(datetime.datetime.now()))
-logging.info("")
-
-altshowsList = os.path.join(os.path.dirname(os.path.realpath(sys.argv[0])), "altshows.py")
-
-if os.path.exists(altshowsList):
-   altshows = 1
-   execfile(altshowsList)
-   logging.debug("  List containing alternate show locations found")
-   logging.debug("  ")
-   logging.debug("     %s loaded", altshowsList)
-else:
-   altshows = 0
-
-# Create a list of file extension for processing
-
-EXTENSIONS = []
-EXTENSIONS.append(".mp4")
-EXTENSIONS.append(".m4v")
-EXTENSIONS.append(".mkv")
-
-
-##########################################################
-
+#----------------------------------------------------------------------#
 def main():
+    
 
-   flatten_torrents()   
+    logging.info("")
+    logging.info(" " + str(datetime.date.today().strftime("%A")) + " - " + str(datetime.datetime.now()))
+    logging.info("")
 
-   dirList=os.listdir(torrentPath)
+    if os.path.exists(configurationFile):
+        try:
+            file_ptr = open(configurationFile, "r")
+            configDetails = json.load(file_ptr)
+            file_ptr.close()
+        except:
+            logger.error("Unable to open configuration file: %s" %configurationFile)
+            sys.exit()
+    else:
+        logger.error("Configuration file %s does not exist." %configurationFile)
+        sys.exit()
 
-   numShows = len(dirList)
-   logging.debug("   Found %i possible shows" %numShows)
-   
-   for file in dirList:
-      logging.debug("  ")
-      logging.debug("  =========================================================")
-      logging.debug("  ")
-      logging.debug("  ---> File Found: %s" % file)
-      if os.path.splitext(file)[1] in EXTENSIONS:
-         logging.info(" ")
-         logging.info("   ---> %s will be processed" % file)
-            
-         file = standardize_name(file)
-         m_obj = re.search(r"(S\d{2}E\d{2})", file)
-         if m_obj:
-            delimeter = m_obj.group(1) 
-            organize(file, delimeter)        
-            
-##########################################################
+    torrentFolder = os.path.join(configDetails["baseFolder"], configDetails["torrentFolder"])
 
-def flatten_torrents():
-   logging.debug(" ****  Entering flatten_torrents")
+    # Cycle through each item within the torrent folder 
+    for item in os.listdir(torrentFolder):
+        folder = False
+        filePath = os.path.join(torrentFolder, item)
 
-   # Search the torrent dir for all expected video files in
-   # the subdirectories
-   for root, dirs, files in os.walk(torrentPath):
-      for dir in dirs:
-         subdir = torrentPath + dir
-         logging.debug("  ")
-         logging.debug(" ----> Working on subdir: %s  --" %subdir)
-         dirList=os.listdir(subdir)
-         for file in dirList:
-            logging.debug("          File Name: %s" %file)
-            
-            # Just look at the files and see if it is an file of interest
-            if os.path.splitext(file)[1] in EXTENSIONS:
-               logging.debug("            File Extension %s in list of EXTENSIONS" %os.path.splitext(file)[1])
-               logging.debug("            Working on show: %s" %file)
-               fullFileName = subdir + "/" + file
-               logging.debug("            fullFileName: %s" %fullFileName)
+        if "@" in filePath:
+            continue
+
+        if os.path.isdir(filePath):
+            subFolder = filePath
+            folder = True
+            logger.debug("Examining folder: %s" %subFolder)
            
-               # Add the torrent path to the new file name for the move
-               changedFileName = torrentPath + "/" + file
-               logging.debug("            changedFileName: %s" %changedFileName)   
-		            		
-               if (os.name == "posix"):
-                  # Remove the database entry to the file within the bittorrent directory
-                  command = "/usr/syno/bin/synoindex -d " + fullFileName + " -t video"
-                  synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-                  # Wait for synoCommand command to complete before moving forward
-                  output = synoCommand.communicate()[0]
-			            
-               # Move the file from the orignal location to the new location
-               shutil.move(fullFileName, changedFileName )
-			            
-         # Delete the subfolder where the file was originally
-         # located
-         logging.debug("            Attempt to remove: %s" %subdir)
-         shutil.rmtree(subdir)
-	            	
-         if (os.name == "posix"):
-            # Remove the database entry to the file within the bittorrent directory
-            command = "/usr/syno/bin/synoindex -D " + subdir + " -t video"
-            logging.debug("DLNA Command to remove: %s" %command)
-            synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-            # Wait for synoCommand command to complete before moving forward
-            output = synoCommand.communicate()[0]
-	            	
-	            	
-   logging.debug(" ***   Exiting flatten_torrents")
-   logging.debug(" ")
-   
-##########################################################
+            for subFolderItem in os.listdir(subFolder):
+                subFolderfilePath = os.path.join(subFolder, subFolderItem)
 
-def standardize_name(origFileName):
-   logging.debug("  ")
-   logging.debug("    +---+  Entering standardize_name: file - %s" % origFileName)
-   articles = ['a', 'an', 'of', 'the', 'is', 'in']
-	
-   # If there is an _ replace it with a . to standardize           
-   file = origFileName.replace('_', '.')
-	
-   # Split the file name based on the .
-   filename_list = file.split('.')
-	
-   # Capitalize the first letter even if it is an article
-   newFileName = [filename_list[0].title()]
-   last_item = newFileName[0]
-	
-   for part in filename_list[1:-1]:
-      # The -1 above does not include the file extension
-      # Fix any odd SxxExx nomenclature
-      if re.search(r"(S\d{2}E\d{2})",part):
-         newFileName.append(part)
-         break
-      elif re.search(r"(s\d{2}e\d{2})",part):
-         # Need to capitalize the S and the E
-         newFileName.append(part.title())
-         break
-         #print("     Now Part of File Name is - %s" % part)
-      elif re.search (r"(^\d{3}$)",part):
-         if (part == "100"):
-            logging.debug("     Exception case for show The 100")
+                if os.path.isfile(subFolderfilePath):
+                    logger.debug("Working on %s" %subFolderfilePath)
+
+                    fileExtension = os.path.splitext(subFolderfilePath)[1]
+                    if fileExtension in configDetails["validExtensions"]:
+                        logger.info("    - Working on %s" %filePath)
+                        originalFile = subFolderfilePath
+                        newFileName = standardize_filename(subFolderItem)
+                    else:
+                        logger.debug("Ignoring file: %s" %subFolderItem)
+                        continue
+
+        elif os.path.isfile(filePath):
+            fileExtension = os.path.splitext(filePath)[1]
+
+            if fileExtension == "":
+                logger.debug("no extension for %s" %filePath)
+                fileSize = os.path.getsize(filePath) 
+                logger.debug("file size: %s" %fileSize)
+                if fileSize > 5000000:
+                    fileExtension = ".mkv"
+                    logger.info("    - Adding mkv extension")
+                    newFilePath =  filePath + fileExtension
+                    os.rename(filePath, newFilePath)
+                    filePath = newFilePath 
+
+            if fileExtension in configDetails["validExtensions"]:
+                logger.info("    - Working on %s" %os.path.basename(filePath))
+                originalFile = filePath
+
+                newFileName = standardize_filename(os.path.basename(filePath))
+
+            else:
+                logger.debug("Ignoring file: %s" %filePath)
+                continue
+                
+
+        else:
+            logger.error("Unknown file encountered for %s" %filePath)
+            continue
+
+        newFileName = os.path.join(torrentFolder, newFileName)
+
+        if originalFile != newFileName:
+            logger.debug("rename: %s to %s" %(originalFile, newFileName))
+            try:
+                os.rename(originalFile, os.path.join(torrentFolder, newFileName))                
+            except Exception as e:
+                # Catches any other unexpected exceptions
+                logger.error("Failed to rename: %s to %s" %(originalFile, newFileName))
+                logger.error(f"An unexpected error occurred: {e}")
+
+            if folder:
+                try:
+                    logger.debug("Attempt to delete subfolder: %s" %(subFolder))
+                    shutil.rmtree(subFolder)
+                except:
+                    logger.error("Unable to delete folder: %s" %(subFolder))
+
+        else:
+            logger.debug("    File %s already matching naming scheme" %newFileName)
+
+        tvShowFolder = determine_show_folder(configDetails, os.path.basename(newFileName))
+
+        # Does the show location folder already exist or does it need to be created?
+        if tvShowFolder:
+            tvShowFolder = os.path.join(configDetails["baseFolder"], tvShowFolder)
+            if not os.path.exists(tvShowFolder):
+                logger.debug("    Create tvShowFolder: %s" %tvShowFolder)
+                try:
+                    original_umask = os.umask(0)
+                    os.makedirs(tvShowFolder, 0o755, exist_ok=True )
+                except:
+                    logger.error("Failure to create tvShowFolder")
+                finally:
+                     os.umask(original_umask)
+
+            else:
+                logger.debug("    Folder already exists: %s" %tvShowFolder)
+
+            # Move the file
+            
+
+            destinationFile = os.path.join(tvShowFolder, os.path.basename(newFileName))
+
+            if os.path.exists(destinationFile):
+                # If the file exists and there is either a repack or higher quality we should still replace it   
+                if "REPACK" in originalFile or "PROPER" in originalFile or "1080p" in originalFile:
+                    try:
+                        logger.info("      ** Replacing file %s in %s" %(os.path.basename(newFileName), tvShowFolder))
+                        os.rename(newFileName, destinationFile)
+                    except:
+                        logger.error("Failed to replace %s" %newFileName)             
+                else:
+                    logger.warning("        *  Unable to move %s since file already exists" %(os.path.basename(newFileName)))
+                    logger.warning("            -- Orignal file name: %s " %originalFile)  
+                    try:
+                        #os.rename(newFileName, os.path.splitext(newFileName)[0] + ".del")
+                        logger.info("            -- Deleting file name: %s " %originalFile)  
+                        os.remove(newFileName)
+                    except:
+                        #logger.error("Failed to rename %s" %os.path.splitext(newFileName)[0] + ".del")
+                        logger.error("Failed to delete %s" %newFileName)
+                          
+            else:
+
+                # New file so try to move it
+                try:
+                    logger.info("          Moving %s to %s" %(os.path.basename(newFileName), tvShowFolder))
+                    os.rename(newFileName, destinationFile)
+                except:
+                    logger.error("Failed to move %s" %newFileName)                
+
+           
+
+#---------------------------------------------------#
+def standardize_filename(fileName):
+
+    logging.debug("  +  Entering standardize_filename: file - %s" % fileName)
+    articles = ['a', 'an', 'of', 'the', 'is', 'in']
+
+    # If there is an _ or " " replace it with a . to standardize           
+    file = fileName.replace('_', '.')
+    file = file.replace(' ', '.')
+    file = file.replace('+', '.')
+    #logger.debug("file: %s" %file)
+
+    # Split the file name based on the .
+    filename_list = file.split('.')
+    fileExtension = filename_list[-1]
+    #logger.debug("fileExtension: %s" %fileExtension)
+
+    # Capitalize the first letter even if it is an article
+    newFileName = [filename_list[0].title()]
+
+    for part in filename_list[1:-1]:
+        logger.debug("newFileName: %s" %newFileName)
+        logger.debug("  part: %s" %part)
+        # The -1 above does not include the file extension
+        # Fix any odd SxxExx nomenclature
+        if re.search(r"(S\d{2,3}E\d{2})",part):
             newFileName.append(part)
-         else:
-             # We have to make an assumption here that this is 
-             # series that has not run 10 or more years
-             season = "0" + part[0]
-             episode = part[-2:]
-             newFileName.append("S" + season + "E" + episode)
-             break
-      elif re.search (r"(\dx\d\d)",part):
-         # i.e downton_abbey.4x07.hdtv_x264-fov.mp4
-         # We have to make an assumption here that this is 
-         # series that has not run 10 or more years
-         season,episode = part.split("x")
-         newFileName.append("S0" + season + "E" + episode)
-         break
-	   
-      else:
-         # Capitalize the first letter of each work in show
-         # title unless it is an article of speech
-         if (last_item == "Scandal") :
-            newFileName.append(part.upper())
-         else:
+            break
+        elif re.search(r"(s\d{2,3}e\d{2})",part):
+            # Need to capitalize the S and the E
+            newFileName.append(part.title())
+            break
+        elif re.search (r"(^\d{3}$)",part):
+            if (part == "100"):
+                logging.debug("     Exception case for show The 100")
+                newFileName.append(part)
+            else:
+            # We have to make an assumption here that this is 
+            # series that has not run 10 or more years
+                season = "0" + part[0]
+                episode = part[-2:]
+                newFileName.append("S" + season + "E" + episode)
+                break
+        elif re.search (r"(\dx\d\d)",part):
+            # i.e downton_abbey.4x07.hdtv_x264-fov.mp4
+            # We have to make an assumption here that this is 
+            # series that has not run 10 or more years
+            season,episode = part.split("x")
+            newFileName.append("S0" + season + "E" + episode)
+            break
+        
+        else:
+            # Capitalize the first letter of each work in show
+            # title unless it is an article of speech
             newFileName.append(part in articles and part or part.title())
-				
-      last_item = part	
-			
 	
-   # Add back the extension since we should exit the for loop
-   # after the SxxExx part of the name.  Also remove the .
-   # from the extension as well.		
-   newFileName.append((os.path.splitext(file)[1]).strip("."))			
-			  
-   # Join everything back to gether with the . since we delimit
-   # by this later 
-   
-   newFileName = ".".join(newFileName)
+    # Add back the extension since we should exit the for loop
+    # after the SxxExx part of the name.  Also remove the .
+    # from the extension as well.		
+    newFileName.append(fileExtension)			
+                
+    # Join everything back to gether with the . since we delimit by this later 
+    newFileName = ".".join(newFileName)
 
-   qualifiedOrigFileName = torrentPath + "/" + origFileName 
-   qualifiedNewFileName = torrentPath + "/" + newFileName
+    logging.debug("  +  Exiting standardize_name: newFileName - %s" % newFileName)
 
-   os.rename(qualifiedOrigFileName, qualifiedNewFileName)
+    return newFileName
 
-   if (os.name == "posix"):
-      # Remove the database entry to the file within the bittorrent directory
-      command = "/usr/syno/bin/synoindex -d '" + torrentPath + file + "' -t video"
-      synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-      # Wait for synoCommand command to complete before moving forward
-      output = synoCommand.communicate()[0]	
+#-----------------------------------#
+def determine_show_folder(configDetails, torrentFileName):
+        
+        # Determine does the show have an expected format for Season/Episode?
+        validShow = re.search(r"(S\d{2,3}E\d{2})", torrentFileName)
+        
+        if not validShow:
+            logger.error("Invalid Show name: %s" %torrentFileName)
+            return
+        
+        # The show is valid so see if we need to create the folder for it to be moved too
+        seasonEpisodeNumber = validShow.group(1)
+        seriesName, showExtension = torrentFileName.split(seasonEpisodeNumber)  
 
-   logging.debug("    +---+  Exiting standardize_name: newFileName - %s" % newFileName)
+        seriesName = seriesName.replace('.', ' ')
+        seriesName = seriesName.strip()
 
-   return newFileName
-	
-      
-##########################################################
+        seasonNumber, episodeNumber = seasonEpisodeNumber.split("E", 1)
+        seasonNumber = seasonNumber[1:]
+        seasonNumber = seasonNumber.lstrip("0") 
 
-def organize(file, delimeter):
-   logging.debug("  ")
-   logging.debug(" ------>  Entering orgainize: file: %s  delimeter: %s" %(file, delimeter))
-   
-   showName, showExtension = file.split(delimeter)
-   
-   # Remove the . from the show name for directory creation
-   showName = showName.replace('.', ' ')
-   showName = showName.strip()
-   logging.debug("            showName: --> %s" %showName)
-   
-   TVShowLocation = baseTVShowLocation   
-   
-   # If the altshows.py file was present than each show needs to be checked
-   # against the shows in those lists
-   if altshows:
-        logging.debug("  ")
-        logging.debug("            Compare showName vs shows in ALT_LIST")
-        for LIST in ALT_LISTS:
-            # Standardize the file name and the list names all to CAPS
-            # for comparison and change the location where the file
-            # will be moved too if there is a match.
-            if showName.upper() in map(str.upper, LIST):
-                if (os.name == "posix"):
-                    TVShowLocation =  LIST[0]
-                    logging.debug("  !!! -->  TVShowLocation Changed To:  %s" %TVShowLocation) 
-                elif (os.name =="nt"):
-                    TVShowLocation =  LIST[1]
-                    logging.debug("  !!! -->  TVShowLocation Changed To:  %s" %TVShowLocation)
-            
-   
-   # Set the show folder to the correct location.                 
-   showFolder = os.path.join(TVShowLocation, showName)                    
-      
-   if not os.path.exists(showFolder):
-      logging.debug(" ")
-      logging.debug("            Show Folder does not exist:")
-      logging.debug("                  Creating Show Folder: +--> %s" %showFolder)
-      os.makedirs(showFolder)
-      
-      if (os.name == "posix"):
-         command = "/usr/syno/bin/synoindex -A '" + showFolder + "'"
-         synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-         # Wait for synoCommand command to complete before moving forward
-     
-   # Slice the delimeter to pull out the season number and 
-   # then remove the leading 0 if present
-   season = delimeter[1:3]
-   season = season.lstrip("0")
-   logging.debug(" ")
-   logging.debug("            Show Season: --> %s" %season)
-      
-   # Create destination variable
-   location = showFolder + '/Season ' + season + '/'
-   if not os.path.exists(location):
-      logging.debug("            Season Folder does not exist:")
-      logging.debug("                Creating Season Folder: +--> %s" %location)
-      os.makedirs(location)
-      
-      if (os.name == "posix"):
-         command = "/usr/syno/bin/synoindex -A '" + location + "'"
-         synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-         # Wait for synoCommand command to complete before moving forward
-         output = synoCommand.communicate()[0]
-         
-   if os.path.exists(location + file):
-      logging.debug(" ")
-      logging.info("   !!!!!   File %s already exists" %(file)) 
-      logging.info("               at %s" %(location)) 
-      logging.info("               Manually move this file if desired") 
-   else:
-      logging.debug(" ")
-      logging.debug("          File destination: +-> %s" %location)
-      logging.debug(" ")  
-      logging.info("           %s is being moved to" %(file)) 
-      logging.info("               to %s" %(location)) 
-      shutil.move( torrentPath + file, location) 
-   
-   if (os.name == "posix"):
-	   # Add the show into the synology database
-	   command = "/usr/syno/bin/synoindex -a '" + location + file + "' -t video"
-	   synoCommand = subprocess.Popen(command,shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-	   # Wait for synoCommand command to complete before moving forward
-	   output = synoCommand.communicate()[0]
-   
+        logger.debug("        Series Name: %s  Season: %s  Episode: %s" %(seriesName, seasonNumber, episodeNumber))
 
-##########################################################
-   
-   
-            
-main()         
+        # Check if seriesName is an altshow or not
+        if seriesName.upper() in map(str.upper, configDetails["altshows"]["SMG"]["shows"]):
+            tvShowFolder = configDetails["altshows"]["SMG"]["tvShowFolder"]
+        elif seriesName.upper() in map(str.upper, configDetails["altshows"]["KRG"]["shows"]):
+            tvShowFolder = configDetails["altshows"]["KRG"]["tvShowFolder"]
+        elif seriesName.upper() in map(str.upper, configDetails["altshows"]["CMG"]["shows"]):
+            tvShowFolder = configDetails["altshows"]["CMG"]["tvShowFolder"]
+        else:
+            tvShowFolder =  configDetails["tvShowFolder"]
+
+        tvShowFolder = os.path.join(tvShowFolder, seriesName, "Season %s") %seasonNumber
+
+        return tvShowFolder
+
+
+#----------------------------------------------------------------------#    
+if __name__ == "__main__":
+    main()  

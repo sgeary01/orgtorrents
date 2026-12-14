@@ -1,0 +1,44 @@
+{
+    "baseFolder" : "/volume1/video",
+    "torrentFolder": "Bittorrent",
+    "tvShowFolder" : "TV Shows",
+    "validExtensions" : [".mp4", ".m4v", ".mkv"],
+    "altshows" :
+    {
+        "SMG":
+        {
+            "tvShowFolder" : "TV Shows - SMG",
+            "shows" :
+            [
+                "The Walking Dead",
+                "The Walking Dead The Ones Who Live",
+                "Star Wars The Bad Batch"
+            ]
+
+        },
+        "KRG":
+        {
+            "tvShowFolder" : "TV Shows - KRG",
+            "shows" :
+            [
+                "Grantchester",
+                "Murdoch Mysteries",
+                "Poldark",
+                "Poldark 2015"
+            ]
+
+        },
+        "CMG":
+        {
+            "tvShowFolder" : "TV Shows - CMG",
+            "shows" :
+            [
+                "MasterChef Junior",
+                "House Hunters"
+            ]
+
+        }
+    }
+
+
+}
